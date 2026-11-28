@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AXIOM</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#101820;--fg:#FFFFF0;--mut:rgba(255,255,240,.6);--line:rgba(255,255,240,.18);--soft:rgba(255,255,240,.06);--on:#101820;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.5 "Hanken Grotesk",system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 80px}
+h1{font:400 clamp(56px,14vw,96px)/.9 "Instrument Serif",Georgia,serif;letter-spacing:.04em;margin:0}
+.tag{font:italic 400 20px "Instrument Serif",Georgia,serif;color:var(--mut);margin:6px 0 24px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:26px}
+nav button{background:none;border:0;color:var(--mut);font:500 15px inherit;font-family:inherit;padding:10px 16px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav button[aria-selected="true"]{color:var(--fg);border-color:var(--fg)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+h2{font:400 30px/1.15 "Instrument Serif",Georgia,serif;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 18px}
+input[type=text],input[type=date],textarea{width:100%;background:var(--soft);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:11px 12px;font:inherit}
+textarea{min-height:84px;resize:vertical}
+input[type=date]{width:auto}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--fg);color:var(--on);border:0;border-radius:6px;padding:11px 18px;font:600 15px inherit;font-family:inherit;cursor:pointer}
+.btn.ghost{background:none;color:var(--fg);border:1px solid var(--line)}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:3px 11px;font-size:13px;background:none;color:var(--fg);font-family:inherit}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:hsl(var(--h) 65% 55%)}
+button.chip{cursor:pointer}
+button.chip[aria-pressed="true"]{background:var(--fg);color:var(--on)}
+.chip i{font-style:normal;opacity:.6;cursor:pointer;margin-left:2px}
+.block{margin:18px 0}
+.bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin:18px 0 6px}
+.bar>div{height:100%;background:var(--fg);transition:width .25s}
+ul{list-style:none;margin:0;padding:0}
+li.item{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-bottom:1px solid var(--line)}
+li.item input[type=checkbox]{appearance:none;width:22px;height:22px;border:1.5px solid var(--fg);border-radius:50%;margin:1px 0 0;flex:none;cursor:pointer;display:grid;place-content:center}
+li.item input[type=checkbox]:checked{background:var(--fg)}
+li.item input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid var(--on);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.body{flex:1;min-width:0}
+.done .txt{text-decoration:line-through;color:var(--mut)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.x{background:none;border:0;color:var(--mut);font-size:20px;cursor:pointer;line-height:1;padding:0 4px}
+.empty{color:var(--mut);padding:18px 0}
+.date{font:italic 400 20px "Instrument Serif",Georgia,serif;color:var(--mut);margin:26px 0 4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:18px 0}
+.stat{border:1px solid var(--line);border-radius:8px;padding:14px}
+.stat b{display:block;font:400 40px/1 "Instrument Serif",Georgia,serif}
+.stat span{color:var(--mut);font-size:14px}
+.chart{display:flex;align-items:flex-end;gap:3px;height:160px;border-bottom:1px solid var(--fg);margin-top:12px}
+.col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+.col .p{background:var(--soft);border:1px solid var(--line);border-bottom:0;position:relative;min-height:0}
+.col .d{background:var(--fg);position:absolute;left:0;right:0;bottom:0}
+.labels{display:flex;gap:3px;margin-top:4px;font-size:12px;color:var(--mut)}
+.labels span{flex:1;text-align:center;overflow:hidden}
+.tb{margin:10px 0}
+.tb .meta{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.tb .bar{margin:0}
+.nav2{display:flex;gap:8px;align-items:center;margin:8px 0 4px}
+.nav2 .grow{flex:1;font:italic 400 20px "Instrument Serif",Georgia,serif;text-align:center}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>AXIOM</h1>
+<p class="tag">Plan tonight. Own tomorrow.</p>
+<nav role="tablist">
+<button role="tab" data-t="plan" aria-selected="true">Plan</button>
+<button role="tab" data-t="blunders" aria-selected="false">Blunders</button>
+<button role="tab" data-t="analysis" aria-selected="false">Analysis</button>
+</nav>
+
+<section id="plan">
+<h2 id="pt">Tomorrow</h2>
+<p class="sub" id="ps"></p>
+<div class="row block"><label for="pd" class="sub" style="margin:0">Day</label><input type="date" id="pd"><button class="btn ghost" id="tm">Tomorrow</button><button class="btn ghost" id="td">Today</button></div>
+<div class="row"><input type="text" id="nt" placeholder="What will you do?" maxlength="200" style="flex:1;min-width:200px"><button class="btn" id="add">Add task</button></div>
+<div class="block"><div class="sub" style="margin-bottom:6px">Tags for this task</div>
+<div class="chips" id="chips"></div>
+<div class="row" style="margin-top:10px"><input type="text" id="ntg" placeholder="Create a new tag" maxlength="20" style="max-width:220px"><button class="btn ghost" id="addtag">Create tag</button></div></div>
+<div class="bar"><div id="prog" style="width:0"></div></div>
+<div class="sub" id="pl"></div>
+<ul id="list"></ul>
+</section>
+
+<section id="blunders" hidden>
+<h2>Blunders</h2>
+<p class="sub">Write down what went wrong today so it doesn’t happen again.</p>
+<div class="row block"><input type="date" id="bd"></div>
+<textarea id="bt" placeholder="What did you get wrong, and what will you do differently?"></textarea>
+<div class="row block"><button class="btn" id="addb">Save blunder</button></div>
+<div id="blist"></div>
+</section>
+
+<section id="analysis" hidden>
+<h2>Analysis</h2>
+<p class="sub">How much of what you planned did you finish?</p>
+<div class="row"><button class="chip" id="pw" aria-pressed="true" style="--h:0">Week</button><button class="chip" id="pm" aria-pressed="false" style="--h:0">Month</button></div>
+<div class="nav2"><button class="btn ghost" id="prev" aria-label="Previous">‹</button><div class="grow" id="range"></div><button class="btn ghost" id="next" aria-label="Next">›</button></div>
+<div class="stats" id="stats"></div>
+<h2 style="font-size:24px;margin-top:24px">Tasks per day</h2>
+<p class="sub" style="margin:0">Filled bars are finished tasks; outlines are planned.</p>
+<div class="chart" id="chart"></div><div class="labels" id="labels"></div>
+<h2 style="font-size:24px;margin-top:28px">By tag</h2>
+<div id="bytag"></div>
+</section>
+<footer style="margin-top:48px;padding-top:18px;border-top:1px solid var(--line)"><h2 style="font-size:22px">Backup</h2><p class="sub" style="margin:0 0 10px">Save your data, or move it to another device.</p><div class="row"><button class="btn ghost" id="exp">Export data</button><button class="btn ghost" id="impfile">Import from file</button><button class="btn ghost" id="imptext">Import from text</button><input type="file" id="impf" accept=".json,application/json" hidden></div><textarea id="bdata" placeholder="Exported data appears here. Paste exported data here to import it." style="margin-top:10px" aria-label="Backup data"></textarea><p class="sub" id="bmsg" role="status" style="margin:8px 0 0"></p></footer>
+</div>
+
+<script>
+const K='axiom:v1';
+let S={tasks:[],tags:[],blunders:[]};
+try{const r=localStorage.getItem(K);if(r)S=Object.assign(S,JSON.parse(r));}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));}catch(e){}};
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2]);};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=(s,o)=>pd(s).toLocaleDateString('en-US',o||{weekday:'long',month:'long',day:'numeric'});
+const today=ds(new Date());
+let planDate=ds(addD(new Date(),1)),sel=new Set(),per='week',anchor=new Date();
+const tagById=id=>S.tags.find(t=>t.id===id);
+const chip=t=>'<span class="chip" style="--h:'+t.h+'">'+esc(t.name)+'</span>';
+
+/* tabs */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  ['plan','blunders','analysis'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t);
+  if(b.dataset.t==='analysis')renderAnalysis();
+});
+
+/* plan */
+function renderChips(){
+  $('#chips').innerHTML=S.tags.length?S.tags.map(t=>'<span style="display:inline-flex;align-items:center"><button class="chip" style="--h:'+t.h+'" aria-pressed="'+sel.has(t.id)+'" data-id="'+t.id+'">'+esc(t.name)+'</button><button class="x" data-del="'+t.id+'" aria-label="Delete tag '+esc(t.name)+'" style="font-size:16px">×</button></span>').join(''):'<span class="sub" style="margin:0">No tags yet. Create one below.</span>';
+  $('#chips').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{sel.has(b.dataset.id)?sel.delete(b.dataset.id):sel.add(b.dataset.id);renderChips();});
+  $('#chips').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=b.dataset.del;S.tags=S.tags.filter(t=>t.id!==id);S.tasks.forEach(k=>k.tags=k.tags.filter(x=>x!==id));sel.delete(id);save();renderChips();renderList();});
+}
+function renderList(){
+  const isTm=planDate===ds(addD(new Date(),1));
+  $('#pt').textContent=planDate===today?'Today':isTm?'Tomorrow':'Plan';
+  $('#ps').textContent=fmt(planDate);
+  $('#pd').value=planDate;
+  const ts=S.tasks.filter(t=>t.date===planDate);
+  const n=ts.filter(t=>t.done).length;
+  $('#prog').style.width=(ts.length?n/ts.length*100:0)+'%';
+  $('#pl').textContent=ts.length?n+' of '+ts.length+' done':'';
+  $('#list').innerHTML=ts.length?ts.map(t=>'<li class="item'+(t.done?' done':'')+'"><input type="checkbox" '+(t.done?'checked':'')+' data-k="'+t.id+'" aria-label="Mark done"><div class="body"><div class="txt">'+esc(t.text)+'</div>'+(t.tags.length?'<div class="chips">'+t.tags.map(i=>tagById(i)).filter(Boolean).map(chip).join('')+'</div>':'')+'</div><button class="x" data-r="'+t.id+'" aria-label="Delete task">×</button></li>').join(''):'<li class="empty">Nothing planned for this day. Add your first task above.</li>';
+  $('#list').querySelectorAll('[data-k]').forEach(c=>c.onchange=()=>{const t=S.tasks.find(x=>x.id===c.dataset.k);t.done=c.checked;save();renderList();});
+  $('#list').querySelectorAll('[data-r]').forEach(c=>c.onclick=()=>{S.tasks=S.tasks.filter(x=>x.id!==c.dataset.r);save();renderList();});
+}
+function addTask(){
+  const v=$('#nt').value.trim();if(!v){$('#nt').focus();return;}
+  S.tasks.push({id:uid(),text:v,date:planDate,done:false,tags:[...sel]});
+  save();$('#nt').value='';renderList();$('#nt').focus();
+}
+function addTag(){
+  const v=$('#ntg').value.trim();if(!v)return;
+  let t=S.tags.find(x=>x.name.toLowerCase()===v.toLowerCase());
+  if(!t){t={id:uid(),name:v,h:(S.tags.length*47+20)%360};S.tags.push(t);save();}
+  sel.add(t.id);$('#ntg').value='';renderChips();
+}
+$('#add').onclick=addTask;
+$('#nt').onkeydown=e=>{if(e.key==='Enter')addTask();};
+$('#addtag').onclick=addTag;
+$('#ntg').onkeydown=e=>{if(e.key==='Enter')addTag();};
+$('#pd').onchange=e=>{if(e.target.value){planDate=e.target.value;renderList();}};
+$('#tm').onclick=()=>{planDate=ds(addD(new Date(),1));renderList();};
+$('#td').onclick=()=>{planDate=today;renderList();};
+
+/* blunders */
+$('#bd').value=today;
+function renderB(){
+  const bs=[...S.blunders].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+  if(!bs.length){$('#blist').innerHTML='<p class="empty">No blunders logged. Mistakes you write down are mistakes you can avoid.</p>';return;}
+  let h='',last='';
+  bs.forEach(b=>{if(b.date!==last){h+='<div class="date">'+fmt(b.date)+'</div>';last=b.date;}
+    h+='<div class="item" style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)"><div class="body" style="white-space:pre-wrap">'+esc(b.text)+'</div><button class="x" data-b="'+b.id+'" aria-label="Delete blunder">×</button></div>';});
+  $('#blist').innerHTML=h;
+  $('#blist').querySelectorAll('[data-b]').forEach(c=>c.onclick=()=>{S.blunders=S.blunders.filter(x=>x.id!==c.dataset.b);save();renderB();});
+}
+$('#addb').onclick=()=>{const v=$('#bt').value.trim();if(!v){$('#bt').focus();return;}
+  S.blunders.push({id:uid(),date:$('#bd').value||today,text:v});save();$('#bt').value='';renderB();};
+
+/* analysis */
+function range(){
+  let s,e;
+  if(per==='week'){const d=new Date(anchor);const off=(d.getDay()+6)%7;s=addD(d,-off);e=addD(s,6);}
+  else{s=new Date(anchor.getFullYear(),anchor.getMonth(),1);e=new Date(anchor.getFullYear(),anchor.getMonth()+1,0);}
+  const days=[];for(let d=new Date(s);d<=e;d=addD(d,1))days.push(ds(d));
+  return {s,e,days};
+}
+function renderAnalysis(){
+  $('#pw').setAttribute('aria-pressed',per==='week');$('#pm').setAttribute('aria-pressed',per==='month');
+  const {s,e,days}=range();
+  $('#range').textContent=per==='week'?s.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' to '+e.toLocaleDateString('en-US',{month:'short',day:'numeric'}):s.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const per_day=days.map(d=>{const ts=S.tasks.filter(t=>t.date===d);return {d,p:ts.length,n:ts.filter(t=>t.done).length};});
+  const P=per_day.reduce((a,x)=>a+x.p,0),N=per_day.reduce((a,x)=>a+x.n,0);
+  const perfect=per_day.filter(x=>x.p>0&&x.n===x.p).length;
+  const bl=S.blunders.filter(b=>days.includes(b.date)).length;
+  const act=per_day.filter(x=>x.p>0);
+  const best=act.length?act.slice().sort((a,b)=>b.n/b.p-a.n/a.p||b.p-a.p)[0]:null;
+  $('#stats').innerHTML=[[P?Math.round(N/P*100)+'%':'0%','completion rate'],[N+' / '+P,'tasks finished'],[perfect,'perfect days'],[bl,'blunders logged'],[best?fmt(best.d,{weekday:'short',day:'numeric'}):'None','best day']].map(a=>'<div class="stat"><b>'+a[0]+'</b><span>'+a[1]+'</span></div>').join('');
+  const mx=Math.max(1,...per_day.map(x=>x.p));
+  $('#chart').innerHTML=per_day.map(x=>'<div class="col" title="'+fmt(x.d)+': '+x.n+' of '+x.p+' done"><div class="p" style="height:'+(x.p/mx*100)+'%"><div class="d" style="height:'+(x.p?x.n/x.p*100:0)+'%"></div></div></div>').join('');
+  $('#labels').innerHTML=per_day.map((x,i)=>'<span>'+(per==='week'?fmt(x.d,{weekday:'short'}):((i+1)%5===1?pd(x.d).getDate():''))+'</span>').join('');
+  const rows=S.tags.map(t=>{const ts=S.tasks.filter(k=>days.includes(k.date)&&k.tags.includes(t.id));return {t,p:ts.length,n:ts.filter(k=>k.done).length};}).filter(r=>r.p);
+  $('#bytag').innerHTML=rows.length?rows.sort((a,b)=>b.p-a.p).map(r=>'<div class="tb"><div class="meta">'+chip(r.t)+'<span>'+r.n+' of '+r.p+' done</span></div><div class="bar"><div style="width:'+(r.n/r.p*100)+'%"></div></div></div>').join(''):'<p class="empty">Tag your tasks to see where your effort goes.</p>';
+}
+$('#pw').onclick=()=>{per='week';renderAnalysis();};
+$('#pm').onclick=()=>{per='month';renderAnalysis();};
+$('#prev').onclick=()=>{anchor=per==='week'?addD(anchor,-7):new Date(anchor.getFullYear(),anchor.getMonth()-1,1);renderAnalysis();};
+$('#next').onclick=()=>{anchor=per==='week'?addD(anchor,7):new Date(anchor.getFullYear(),anchor.getMonth()+1,1);renderAnalysis();};
+
+/* backup */
+function exportData(){
+  const j=JSON.stringify(S);
+  $('#bdata').value=j;
+  let m='Exported. Copy the text below to keep it.';
+  try{const b=new Blob([j],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='axiom-backup-'+today+'.json';document.body.appendChild(a);a.click();a.remove();m='Exported. If no file downloaded, copy the text below.';}catch(e){}
+  try{navigator.clipboard.writeText(j).catch(()=>{});}catch(e){}
+  $('#bmsg').textContent=m;
+}
+function importText(txt){
+  try{
+    const d=JSON.parse(txt);
+    ['tasks','tags','blunders'].forEach(k=>{if(!Array.isArray(d[k]))throw 0;});
+    ['tasks','tags','blunders'].forEach(k=>{const ids=new Set(S[k].map(x=>x.id));d[k].forEach(x=>{if(x&&x.id&&!ids.has(x.id)){ids.add(x.id);S[k].push(x);}});});
+    save();renderChips();renderList();renderB();renderAnalysis();
+    $('#bmsg').textContent='Imported. New items were added to your existing data.';
+  }catch(e){$('#bmsg').textContent='Could not import. Use data exported from AXIOM.';}
+}
+$('#exp').onclick=exportData;
+$('#impfile').onclick=()=>$('#impf').click();
+$('#imptext').onclick=()=>importText($('#bdata').value);
+$('#impf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importText(r.result);r.readAsText(f);e.target.value='';};
+
+renderChips();renderList();renderB();
+</script>
+</body>
+</html>
