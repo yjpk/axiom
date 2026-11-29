@@ -26,7 +26,7 @@ input[type=date]{width:auto}
 .btn{background:var(--fg);color:var(--on);border:0;border-radius:6px;padding:11px 18px;font:600 15px inherit;font-family:inherit;cursor:pointer}
 .btn.ghost{background:none;color:var(--fg);border:1px solid var(--line)}
 .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:3px 11px;font-size:13px;background:none;color:var(--fg);font-family:inherit}
-.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:hsl(var(--h) 65% 55%)}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c,var(--fg))}
 button.chip{cursor:pointer}
 button.chip[aria-pressed="true"]{background:var(--fg);color:var(--on)}
 .chip i{font-style:normal;opacity:.6;cursor:pointer;margin-left:2px}
@@ -115,6 +115,9 @@ const K='axiom:v1';
 let S={tasks:[],tags:[],blunders:[]};
 try{const r=localStorage.getItem(K);if(r)S=Object.assign(S,JSON.parse(r));}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));}catch(e){}};
+const PAL=[20,210,48,280,140,335,175,5,245,80,310,195].map(h=>'hsl('+h+' 70% 60%)');
+const nextColor=()=>{const u=new Set(S.tags.map(t=>t.c));return PAL.find(c=>!u.has(c))||'hsl('+Math.floor(Math.random()*360)+' 70% 60%)';};
+{let mig=false;S.tags.forEach(t=>{if(!t.c){t.c=nextColor();mig=true;}});if(mig)save();}
 const $=s=>document.querySelector(s);
 const pad=n=>String(n).padStart(2,'0');
 const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -126,7 +129,7 @@ const fmt=(s,o)=>pd(s).toLocaleDateString('en-US',o||{weekday:'long',month:'long
 const today=ds(new Date());
 let planDate=ds(addD(new Date(),1)),sel=new Set(),per='week',anchor=new Date();
 const tagById=id=>S.tags.find(t=>t.id===id);
-const chip=t=>'<span class="chip" style="--h:'+t.h+'">'+esc(t.name)+'</span>';
+const chip=t=>'<span class="chip" style="--c:'+t.c+'">'+esc(t.name)+'</span>';
 
 /* tabs */
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
@@ -137,7 +140,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 
 /* plan */
 function renderChips(){
-  $('#chips').innerHTML=S.tags.length?S.tags.map(t=>'<span style="display:inline-flex;align-items:center"><button class="chip" style="--h:'+t.h+'" aria-pressed="'+sel.has(t.id)+'" data-id="'+t.id+'">'+esc(t.name)+'</button><button class="x" data-del="'+t.id+'" aria-label="Delete tag '+esc(t.name)+'" style="font-size:16px">×</button></span>').join(''):'<span class="sub" style="margin:0">No tags yet. Create one below.</span>';
+  $('#chips').innerHTML=S.tags.length?S.tags.map(t=>'<span style="display:inline-flex;align-items:center"><button class="chip" style="--c:'+t.c+'" aria-pressed="'+sel.has(t.id)+'" data-id="'+t.id+'">'+esc(t.name)+'</button><button class="x" data-del="'+t.id+'" aria-label="Delete tag '+esc(t.name)+'" style="font-size:16px">×</button></span>').join(''):'<span class="sub" style="margin:0">No tags yet. Create one below.</span>';
   $('#chips').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{sel.has(b.dataset.id)?sel.delete(b.dataset.id):sel.add(b.dataset.id);renderChips();});
   $('#chips').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=b.dataset.del;S.tags=S.tags.filter(t=>t.id!==id);S.tasks.forEach(k=>k.tags=k.tags.filter(x=>x!==id));sel.delete(id);save();renderChips();renderList();});
 }
@@ -162,7 +165,7 @@ function addTask(){
 function addTag(){
   const v=$('#ntg').value.trim();if(!v)return;
   let t=S.tags.find(x=>x.name.toLowerCase()===v.toLowerCase());
-  if(!t){t={id:uid(),name:v,h:(S.tags.length*47+20)%360};S.tags.push(t);save();}
+  if(!t){t={id:uid(),name:v,c:nextColor()};S.tags.push(t);save();}
   sel.add(t.id);$('#ntg').value='';renderChips();
 }
 $('#add').onclick=addTask;
