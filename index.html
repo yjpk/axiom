@@ -41,6 +41,9 @@ li.item input[type=checkbox]:checked::after{content:"";width:6px;height:11px;bor
 .body{flex:1;min-width:0}
 .done .txt{text-decoration:line-through;color:var(--mut)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.ed{background:none;border:1px solid var(--line);border-radius:6px;color:var(--mut);font:500 13px "Hanken Grotesk",system-ui,sans-serif;padding:3px 10px;cursor:pointer;flex:none}
+.ed:hover{color:var(--fg);border-color:var(--fg)}
+li.editing{display:block}
 .x{background:none;border:0;color:var(--mut);font-size:20px;cursor:pointer;line-height:1;padding:0 4px}
 .empty{color:var(--mut);padding:18px 0}
 .date{font:italic 400 20px "Instrument Serif",Georgia,serif;color:var(--mut);margin:26px 0 4px}
@@ -127,7 +130,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=(s,o)=>pd(s).toLocaleDateString('en-US',o||{weekday:'long',month:'long',day:'numeric'});
 const today=ds(new Date());
-let planDate=ds(addD(new Date(),1)),sel=new Set(),per='week',anchor=new Date();
+let planDate=ds(addD(new Date(),1)),sel=new Set(),per='week',anchor=new Date(),editing=null,editTags=new Set();
 const tagById=id=>S.tags.find(t=>t.id===id);
 const chip=t=>'<span class="chip" style="--c:'+t.c+'">'+esc(t.name)+'</span>';
 
@@ -153,9 +156,26 @@ function renderList(){
   const n=ts.filter(t=>t.done).length;
   $('#prog').style.width=(ts.length?n/ts.length*100:0)+'%';
   $('#pl').textContent=ts.length?n+' of '+ts.length+' done':'';
-  $('#list').innerHTML=ts.length?ts.map(t=>'<li class="item'+(t.done?' done':'')+'"><input type="checkbox" '+(t.done?'checked':'')+' data-k="'+t.id+'" aria-label="Mark done"><div class="body"><div class="txt">'+esc(t.text)+'</div>'+(t.tags.length?'<div class="chips">'+t.tags.map(i=>tagById(i)).filter(Boolean).map(chip).join('')+'</div>':'')+'</div><button class="x" data-r="'+t.id+'" aria-label="Delete task">×</button></li>').join(''):'<li class="empty">Nothing planned for this day. Add your first task above.</li>';
+  if(editing&&!ts.some(t=>t.id===editing))editing=null;
+  $('#list').innerHTML=ts.length?ts.map(t=>{
+    if(t.id===editing){
+      return '<li class="item editing"><div class="body"><input type="text" id="et" maxlength="200" value="'+esc(t.text)+'" aria-label="Task text">'+
+        '<div class="chips" style="margin-top:10px">'+(S.tags.length?S.tags.map(g=>'<button class="chip" style="--c:'+g.c+'" aria-pressed="'+editTags.has(g.id)+'" data-et="'+g.id+'">'+esc(g.name)+'</button>').join(''):'<span class="sub" style="margin:0">No tags yet.</span>')+'</div>'+
+        '<div class="row" style="margin-top:10px"><label class="sub" for="edt" style="margin:0">Day</label><input type="date" id="edt" value="'+t.date+'"></div>'+
+        '<div class="row" style="margin-top:12px"><button class="btn" id="esv">Save</button><button class="btn ghost" id="ecn">Cancel</button></div></div></li>';
+    }
+    return '<li class="item'+(t.done?' done':'')+'"><input type="checkbox" '+(t.done?'checked':'')+' data-k="'+t.id+'" aria-label="Mark done"><div class="body"><div class="txt" data-e="'+t.id+'" title="Click to edit" style="cursor:text">'+esc(t.text)+'</div>'+(t.tags.length?'<div class="chips">'+t.tags.map(i=>tagById(i)).filter(Boolean).map(chip).join('')+'</div>':'')+'</div><button class="ed" data-e="'+t.id+'" aria-label="Edit task">Edit</button><button class="x" data-r="'+t.id+'" aria-label="Delete task">×</button></li>';
+  }).join(''):'<li class="empty">Nothing planned for this day. Add your first task above.</li>';
   $('#list').querySelectorAll('[data-k]').forEach(c=>c.onchange=()=>{const t=S.tasks.find(x=>x.id===c.dataset.k);t.done=c.checked;save();renderList();});
   $('#list').querySelectorAll('[data-r]').forEach(c=>c.onclick=()=>{S.tasks=S.tasks.filter(x=>x.id!==c.dataset.r);save();renderList();});
+  $('#list').querySelectorAll('[data-e]').forEach(c=>c.onclick=()=>{const t=S.tasks.find(x=>x.id===c.dataset.e);editing=t.id;editTags=new Set(t.tags);renderList();const i=$('#et');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}});
+  if(editing){
+    $('#list').querySelectorAll('[data-et]').forEach(b=>b.onclick=()=>{const id=b.dataset.et;editTags.has(id)?editTags.delete(id):editTags.add(id);b.setAttribute('aria-pressed',editTags.has(id));});
+    const saveEdit=()=>{const v=$('#et').value.trim();if(!v){$('#et').focus();return;}const t=S.tasks.find(x=>x.id===editing);t.text=v;t.tags=S.tags.filter(g=>editTags.has(g.id)).map(g=>g.id);if($('#edt').value)t.date=$('#edt').value;editing=null;save();renderList();};
+    const cancelEdit=()=>{editing=null;renderList();};
+    $('#esv').onclick=saveEdit;$('#ecn').onclick=cancelEdit;
+    $('#et').onkeydown=e=>{if(e.key==='Enter')saveEdit();if(e.key==='Escape')cancelEdit();};
+  }
 }
 function addTask(){
   const v=$('#nt').value.trim();if(!v){$('#nt').focus();return;}
