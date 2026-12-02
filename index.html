@@ -64,8 +64,11 @@ li.editing{display:block}
 .tb .bar{margin:0}
 .nav2{display:flex;gap:8px;align-items:center;margin:8px 0 4px}
 .nav2 .grow{flex:1;font:italic 400 20px "Instrument Serif",Georgia,serif;text-align:center}
-nav{overflow-x:auto}
-nav button{flex:none}
+nav{overflow-x:auto;overflow-y:hidden;position:relative}
+nav button{flex:none;transition:color .2s}
+nav button[aria-selected="true"]{border-color:transparent}
+nav .ind{position:absolute;bottom:0;height:2px;background:var(--fg);transition:left .3s cubic-bezier(.3,.7,.2,1),width .3s cubic-bezier(.3,.7,.2,1);pointer-events:none}
+.wrap{overflow-x:clip}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:18px 0 4px}
 .wk button{background:var(--soft);border:1px solid var(--line);border-radius:6px;color:var(--fg);font:inherit;padding:0;height:88px;position:relative;overflow:hidden;cursor:pointer;display:flex;align-items:flex-end;justify-content:center}
 .wk button .f{position:absolute;left:0;right:0;bottom:0;background:var(--fg);transition:height .25s}
@@ -201,12 +204,26 @@ const tagById=id=>S.tags.find(t=>t.id===id);
 const chip=t=>'<span class="chip" style="--c:'+t.c+'">'+esc(t.name)+'</span>';
 
 /* tabs */
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
-  ['plan','blunders','analysis','isat'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t);
-  if(b.dataset.t==='analysis')renderAnalysis();
-  if(b.dataset.t==='isat')renderIsat();
+const TABS=['plan','blunders','analysis','isat'];
+const navEl=$('nav'),navBtns=[...navEl.querySelectorAll('button')];
+const ind=document.createElement('span');ind.className='ind';navEl.appendChild(ind);
+const moveInd=()=>{const b=navBtns.find(x=>x.getAttribute('aria-selected')==='true');if(b){ind.style.left=b.offsetLeft+'px';ind.style.width=b.offsetWidth+'px';}};
+let curTab='plan';
+navBtns.forEach(b=>b.onclick=()=>{
+  const t=b.dataset.t;if(t===curTab)return;
+  const dir=TABS.indexOf(t)>TABS.indexOf(curTab)?1:-1;curTab=t;
+  navBtns.forEach(x=>x.setAttribute('aria-selected',x===b));
+  TABS.forEach(id=>$('#'+id).hidden=id!==t);
+  if(t==='analysis')renderAnalysis();
+  if(t==='isat')renderIsat();
+  moveInd();
+  b.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&$('#'+t).animate)
+    $('#'+t).animate([{opacity:0,transform:'translateX('+(dir*36)+'px)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.7,.2,1)'});
 });
+addEventListener('resize',moveInd);
+if(document.fonts)document.fonts.ready.then(moveInd);
+requestAnimationFrame(moveInd);
 
 /* plan */
 function renderChips(){
