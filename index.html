@@ -101,6 +101,23 @@ table.ml{width:100%;border-collapse:collapse;font-size:15px;margin-top:16px}
 .ml .r{text-align:right;font-variant-numeric:tabular-nums}
 ol.rl{margin:8px 0 0;padding-left:20px}
 ol.rl li{margin:0 0 6px}
+.gform{display:grid;gap:10px}
+.chip.nd::before{display:none}
+.gform label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.gc{border:1px solid var(--line);border-radius:10px;padding:16px 16px 12px;margin:14px 0}
+.gc h3{font:400 26px/1.2 "Instrument Serif",Georgia,serif;margin:2px 0 4px;overflow-wrap:anywhere}
+.gmeta{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.gmeta .late{color:#ffab9c}
+.gwhy{font:italic 400 18px/1.35 "Instrument Serif",Georgia,serif;color:var(--mut);margin:0 0 6px;overflow-wrap:anywhere}
+.gc .bar{margin:12px 0 4px}
+.gc ul li.item{padding:9px 0}
+.gc ul li.item:last-child{border-bottom:0}
+.gacts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.gstep{display:flex;gap:8px;margin-top:8px}
+.gstep input{flex:1}
+details.gdone{margin-top:26px}
+details.gdone summary{cursor:pointer;font:400 22px "Instrument Serif",Georgia,serif;padding:6px 0}
+.gc.ach h3{text-decoration:line-through;text-decoration-thickness:1px;color:var(--mut)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -111,6 +128,7 @@ ol.rl li{margin:0 0 6px}
 <p class="adage"><small>Today’s adage</small><q id="adage"></q></p>
 <nav role="tablist">
 <button role="tab" data-t="plan" aria-selected="true">Plan</button>
+<button role="tab" data-t="goals" aria-selected="false">Goals</button>
 <button role="tab" data-t="blunders" aria-selected="false">Blunders</button>
 <button role="tab" data-t="analysis" aria-selected="false">Analysis</button>
 <button role="tab" data-t="isat" aria-selected="false">ISAT</button>
@@ -127,6 +145,18 @@ ol.rl li{margin:0 0 6px}
 <div class="bar"><div id="prog" style="width:0"></div></div>
 <div class="sub" id="pl"></div>
 <ul id="list"></ul>
+</section>
+
+<section id="goals" hidden>
+<h2>Goals</h2>
+<p class="sub">Write the goal down, give it a deadline, and break it into steps you can act on.</p>
+<div class="gform">
+<label>Goal<input type="text" id="gt" maxlength="160" placeholder="What do you want to achieve?"></label>
+<label>Why it matters (optional)<input type="text" id="gw" maxlength="200" placeholder="The reason you’ll remember on a hard day"></label>
+<div class="row"><div class="chips" id="gh" role="group" aria-label="Time frame" style="margin:0"></div></div>
+<div class="row"><label style="grid-template-columns:auto auto;align-items:center;gap:8px">By<input type="date" id="gd"></label><button class="btn" id="gadd">Add goal</button></div>
+</div>
+<div id="glist"></div>
 </section>
 
 <section id="blunders" hidden>
@@ -204,7 +234,7 @@ const tagById=id=>S.tags.find(t=>t.id===id);
 const chip=t=>'<span class="chip" style="--c:'+t.c+'">'+esc(t.name)+'</span>';
 
 /* tabs */
-const TABS=['plan','blunders','analysis','isat'];
+const TABS=['plan','goals','blunders','analysis','isat'];
 const navEl=$('nav'),navBtns=[...navEl.querySelectorAll('button')];
 const ind=document.createElement('span');ind.className='ind';navEl.appendChild(ind);
 const moveInd=()=>{const b=navBtns.find(x=>x.getAttribute('aria-selected')==='true');if(b){ind.style.left=b.offsetLeft+'px';ind.style.width=b.offsetWidth+'px';}};
@@ -216,6 +246,7 @@ navBtns.forEach(b=>b.onclick=()=>{
   TABS.forEach(id=>$('#'+id).hidden=id!==t);
   if(t==='analysis')renderAnalysis();
   if(t==='isat')renderIsat();
+  if(t==='goals')renderGoals();
   moveInd();
   b.scrollIntoView({block:'nearest',inline:'nearest'});
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&$('#'+t).animate)
@@ -457,7 +488,8 @@ function importText(txt){
     ['tasks','tags','blunders'].forEach(k=>{if(!Array.isArray(d[k]))throw 0;});
     ['tasks','tags','blunders'].forEach(k=>{const ids=new Set(S[k].map(x=>x.id));d[k].forEach(x=>{if(x&&x.id&&!ids.has(x.id)){ids.add(x.id);S[k].push(x);}});});
     if(d.isat&&typeof d.isat==='object'){const I=iS();if(d.isat.t&&typeof d.isat.t==='object')Object.assign(I.t,d.isat.t);if(d.isat.s&&typeof d.isat.s==='object')Object.assign(I.s,d.isat.s);if(Array.isArray(d.isat.m)){const ids=new Set(I.m.map(x=>x.id));d.isat.m.forEach(x=>{if(x&&x.id&&!ids.has(x.id)){ids.add(x.id);I.m.push({id:String(x.id),date:/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:'',tot:num(x.tot),cr:num(x.cr),qr:num(x.qr)});}});}}
-    save();renderChips();renderList();renderB();renderAnalysis();renderIsat();
+    if(Array.isArray(d.goals)){const G=gS(),ids=new Set(G.map(x=>x.id));d.goals.forEach(x=>{if(x&&x.id&&x.text&&!ids.has(x.id)){ids.add(x.id);G.push(x);}});}
+    save();renderChips();renderList();renderB();renderAnalysis();renderIsat();renderGoals();
     $('#bmsg').textContent='Imported. New items were added to your existing data.';
   }catch(e){$('#bmsg').textContent='Could not import. Use data exported from AXIOM.';}
 }
@@ -465,6 +497,83 @@ $('#exp').onclick=exportData;
 $('#impfile').onclick=()=>$('#impf').click();
 $('#imptext').onclick=()=>importText($('#bdata').value);
 $('#impf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importText(r.result);r.readAsText(f);e.target.value='';};
+
+/* goals */
+const GH={month:'This month',year:'This year',long:'Long term'};
+let gH='month',gEdit=null;
+function gS(){if(!Array.isArray(S.goals))S.goals=[];return S.goals;}
+function gDue(g){
+  if(!g.date)return '';
+  const n=new Date();n.setHours(0,0,0,0);const d=Math.round((pd(g.date)-n)/864e5);
+  const on='By '+fmt(g.date,{month:'short',day:'numeric',year:'numeric'});
+  if(g.done)return on;
+  if(d>1)return on+' · '+d+' days left';
+  if(d===1)return on+' · 1 day left';
+  if(d===0)return on+' · due today';
+  return on+' · <span class="late">'+(-d)+(d===-1?' day':' days')+' overdue</span>';
+}
+function gHChips(el,cur,attr){el.innerHTML=Object.keys(GH).map(k=>'<button class="chip nd" '+attr+'="'+k+'" aria-pressed="'+(k===cur)+'">'+GH[k]+'</button>').join('');}
+function gCard(g){
+  if(g.id===gEdit){
+    return '<div class="gc" data-g="'+g.id+'"><div class="gform">'+
+      '<label>Goal<input type="text" class="ge-t" maxlength="160" value="'+esc(g.text)+'"></label>'+
+      '<label>Why it matters<input type="text" class="ge-w" maxlength="200" value="'+esc(g.why||'')+'"></label>'+
+      '<div class="chips ge-h" style="margin:0">'+Object.keys(GH).map(k=>'<button class="chip nd" data-geh="'+k+'" aria-pressed="'+(k===g.h)+'">'+GH[k]+'</button>').join('')+'</div>'+
+      '<label style="grid-template-columns:auto auto;justify-content:start;align-items:center;gap:8px">By<input type="date" class="ge-d" value="'+(g.date||'')+'"></label>'+
+      '<div class="row"><button class="btn" data-ga="save">Save</button><button class="btn ghost" data-ga="cancel">Cancel</button></div></div></div>';
+  }
+  const st=g.steps||[],n=st.filter(x=>x.done).length;
+  return '<div class="gc'+(g.done?' ach':'')+'" data-g="'+g.id+'">'+
+    '<div class="gmeta"><span>'+GH[g.h]+'</span><span>'+gDue(g)+'</span></div>'+
+    '<h3>'+esc(g.text)+'</h3>'+(g.why?'<p class="gwhy">'+esc(g.why)+'</p>':'')+
+    (st.length?'<div class="bar"><div style="width:'+(n/st.length*100)+'%"></div></div><div class="gmeta">'+n+' of '+st.length+' steps done</div>':'')+
+    '<ul>'+st.map(x=>'<li class="item'+(x.done?' done':'')+'"><input type="checkbox" data-gs="'+x.id+'"'+(x.done?' checked':'')+' aria-label="Step done"><div class="body"><div class="txt">'+esc(x.text)+'</div></div><button class="x" data-gsx="'+x.id+'" aria-label="Delete step">×</button></li>').join('')+'</ul>'+
+    (g.done?'':'<div class="gstep"><input type="text" maxlength="160" class="gs-in" placeholder="Add a step"><button class="btn ghost" data-ga="step">Add step</button></div>')+
+    '<div class="gacts">'+(g.done?'<button class="ed" data-ga="reopen">Reopen</button>':'<button class="ed" data-ga="done">Mark achieved</button><button class="ed" data-ga="edit">Edit</button>')+'<button class="x" data-ga="del" aria-label="Delete goal" style="margin-left:auto">×</button></div></div>';
+}
+function renderGoals(){
+  gHChips($('#gh'),gH,'data-gh');
+  const G=gS();
+  const act=G.filter(g=>!g.done).sort((a,b)=>(a.date||'9999')<(b.date||'9999')?-1:(a.date||'9999')>(b.date||'9999')?1:0);
+  const ach=G.filter(g=>g.done).sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||''));
+  $('#glist').innerHTML=(act.length?act.map(gCard).join(''):'<p class="empty">No goals yet. Write your first one above.</p>')+
+    (ach.length?'<details class="gdone"><summary>Achieved ('+ach.length+')</summary>'+ach.map(gCard).join('')+'</details>':'');
+}
+function gAdd(){
+  const v=$('#gt').value.trim();if(!v){$('#gt').focus();return;}
+  gS().push({id:uid(),text:v,why:$('#gw').value.trim(),h:gH,date:$('#gd').value||'',steps:[],done:false});
+  save();$('#gt').value='';$('#gw').value='';$('#gd').value='';renderGoals();
+}
+$('#gadd').onclick=gAdd;
+$('#gt').onkeydown=e=>{if(e.key==='Enter')gAdd();};
+$('#goals').addEventListener('click',e=>{
+  const h=e.target.closest('[data-gh]');if(h){gH=h.dataset.gh;gHChips($('#gh'),gH,'data-gh');return;}
+  const eh=e.target.closest('[data-geh]');if(eh){eh.parentNode.querySelectorAll('[data-geh]').forEach(b=>b.setAttribute('aria-pressed',b===eh));return;}
+  const card=e.target.closest('[data-g]');if(!card)return;
+  const g=gS().find(x=>x.id===card.dataset.g);if(!g)return;
+  const sx=e.target.closest('[data-gsx]');if(sx){g.steps=g.steps.filter(x=>x.id!==sx.dataset.gsx);save();renderGoals();return;}
+  const a=e.target.closest('[data-ga]');if(!a)return;
+  const act=a.dataset.ga;
+  if(act==='step'){const i=card.querySelector('.gs-in'),v=i.value.trim();if(!v){i.focus();return;}(g.steps=g.steps||[]).push({id:uid(),text:v,done:false});save();renderGoals();const ni=$('[data-g="'+g.id+'"] .gs-in');if(ni)ni.focus();}
+  if(act==='done'){g.done=true;g.doneAt=today;save();renderGoals();}
+  if(act==='reopen'){g.done=false;delete g.doneAt;save();renderGoals();}
+  if(act==='edit'){gEdit=g.id;renderGoals();const t=card.parentNode&&$('[data-g="'+g.id+'"] .ge-t');if(t)t.focus();}
+  if(act==='cancel'){gEdit=null;renderGoals();}
+  if(act==='save'){const t=card.querySelector('.ge-t').value.trim();if(!t){card.querySelector('.ge-t').focus();return;}
+    g.text=t;g.why=card.querySelector('.ge-w').value.trim();g.date=card.querySelector('.ge-d').value||'';
+    const hp=card.querySelector('[data-geh][aria-pressed="true"]');if(hp)g.h=hp.dataset.geh;gEdit=null;save();renderGoals();}
+  if(act==='del'){if(!card.dataset.confirm){card.dataset.confirm='1';a.textContent='Delete?';a.style.fontSize='14px';setTimeout(()=>{if(a.isConnected){delete card.dataset.confirm;a.textContent='×';a.style.fontSize='';}},3000);return;}
+    S.goals=gS().filter(x=>x.id!==g.id);save();renderGoals();}
+});
+$('#goals').addEventListener('change',e=>{
+  const c=e.target.closest('[data-gs]');if(!c)return;
+  const g=gS().find(x=>x.id===c.closest('[data-g]').dataset.g);const st=g&&g.steps.find(x=>x.id===c.dataset.gs);
+  if(st){st.done=c.checked;save();renderGoals();}
+});
+$('#goals').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.classList.contains('gs-in')){e.target.closest('.gc').querySelector('[data-ga="step"]').click();}
+  if(e.target.closest('.gc')&&gEdit&&e.target.matches('.ge-t,.ge-w')){if(e.key==='Enter')e.target.closest('.gc').querySelector('[data-ga="save"]').click();if(e.key==='Escape')e.target.closest('.gc').querySelector('[data-ga="cancel"]').click();}
+});
 
 /* daily adage */
 const ADAGES=[
@@ -509,7 +618,7 @@ function renderAdage(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderAdage();});
 
-renderAdage();renderChips();renderList();renderB();renderIsat();
+renderAdage();renderChips();renderList();renderB();renderIsat();renderGoals();
 </script>
 </body>
 </html>
