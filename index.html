@@ -64,6 +64,40 @@ li.editing{display:block}
 .tb .bar{margin:0}
 .nav2{display:flex;gap:8px;align-items:center;margin:8px 0 4px}
 .nav2 .grow{flex:1;font:italic 400 20px "Instrument Serif",Georgia,serif;text-align:center}
+nav{overflow-x:auto}
+nav button{flex:none}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:18px 0 4px}
+.wk button{background:var(--soft);border:1px solid var(--line);border-radius:6px;color:var(--fg);font:inherit;padding:0;height:88px;position:relative;overflow:hidden;cursor:pointer;display:flex;align-items:flex-end;justify-content:center}
+.wk button .f{position:absolute;left:0;right:0;bottom:0;background:var(--fg);transition:height .25s}
+.wk button b{position:relative;font:400 26px/1 "Instrument Serif",Georgia,serif;padding-bottom:8px;color:#fff;mix-blend-mode:difference}
+.wk button.now{border:2px solid var(--fg)}
+.wkl{display:flex;gap:4px;font-size:12px;color:var(--mut);line-height:1.3}
+.wkl span{flex:1;text-align:center;overflow:hidden}
+details.iw{border-bottom:1px solid var(--line)}
+details.iw summary{cursor:pointer;list-style:none;display:flex;gap:14px;align-items:baseline;padding:14px 0;min-height:44px}
+details.iw summary::-webkit-details-marker{display:none}
+details.iw summary:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.iw .n{font:400 32px/1 "Instrument Serif",Georgia,serif;width:1.2em;flex:none}
+.iw .h{flex:1;min-width:0}
+.iw .h small{display:block;color:var(--mut);font-size:14px}
+.iw .pc{color:var(--mut);font-size:14px;white-space:nowrap}
+.iw.now .n{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+.iw .goal{margin:0 0 8px;font:italic 400 20px/1.3 "Instrument Serif",Georgia,serif}
+.ck{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px;color:var(--mut);margin:4px 0 6px}
+.ck input{width:84px!important;font-size:16px!important;padding:8px 10px!important}
+.ok{color:#9be7b0}.lo{color:#ffab9c}
+.mform{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:8px;align-items:end}
+.mform label{font-size:13px;color:var(--mut);display:grid;gap:4px}
+.mform input{width:100%!important}
+#mchart{position:relative}
+.tgt{position:absolute;left:0;right:0;border-top:1px dashed var(--fg);pointer-events:none}
+.tgt span{position:absolute;right:0;top:-18px;font-size:12px;color:var(--mut)}
+table.ml{width:100%;border-collapse:collapse;font-size:15px;margin-top:16px}
+.ml th,.ml td{text-align:left;padding:9px 8px 9px 0;border-bottom:1px solid var(--line)}
+.ml th{color:var(--mut);font-weight:500;font-size:13px}
+.ml .r{text-align:right;font-variant-numeric:tabular-nums}
+ol.rl{margin:8px 0 0;padding-left:20px}
+ol.rl li{margin:0 0 6px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -76,6 +110,7 @@ li.editing{display:block}
 <button role="tab" data-t="plan" aria-selected="true">Plan</button>
 <button role="tab" data-t="blunders" aria-selected="false">Blunders</button>
 <button role="tab" data-t="analysis" aria-selected="false">Analysis</button>
+<button role="tab" data-t="isat" aria-selected="false">ISAT</button>
 </nav>
 
 <section id="plan">
@@ -112,6 +147,35 @@ li.editing{display:block}
 <h2 style="font-size:24px;margin-top:28px">By tag</h2>
 <div id="bytag"></div>
 </section>
+
+<section id="isat" hidden>
+<h2>ISAT</h2>
+<p class="sub">7 weeks to 180 · target test date Tuesday, January 19, 2027</p>
+<div class="stats" id="istats"></div>
+<div class="wk" id="iwk"></div><div class="wkl" id="iwkl"></div>
+<div class="bar"><div id="iprog" style="width:0"></div></div>
+<div class="sub" id="ipl"></div>
+<h2 style="font-size:24px;margin-top:26px">Weekly plan</h2>
+<p class="sub" style="margin:0">Tap a week to open it. Enter your best mock each week to check it against the checkpoint.</p>
+<div id="iweeks"></div>
+<h2 style="font-size:24px;margin-top:30px">Mock scores</h2>
+<p class="sub" style="margin:0 0 12px">Raw marks out of 100. The dashed line is the rough 78 zone to aim for by test week.</p>
+<div class="mform">
+<label>Date<input type="date" id="mdate"></label>
+<label>Total /100<input type="text" inputmode="numeric" id="mtot" maxlength="3" placeholder="e.g. 64"></label>
+<label>CR (optional)<input type="text" inputmode="numeric" id="mcr" maxlength="3"></label>
+<label>QR (optional)<input type="text" inputmode="numeric" id="mqr" maxlength="3"></label>
+<button class="btn" id="madd">Add mock</button>
+</div>
+<p class="sub" id="mmsg" role="status" style="margin:6px 0 0"></p>
+<div class="chart" id="mchart"></div><div class="labels" id="mlabels"></div>
+<table class="ml"><thead><tr><th>Date</th><th class="r">Total</th><th class="r">CR</th><th class="r">QR</th><th></th></tr></thead><tbody id="mrows"></tbody></table>
+<div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))">
+<div class="stat"><span>Rules for every mock</span><ol class="rl"><li>1.8 minutes per question.</li><li>Stuck at 2.5 minutes? Guess, flag and move on.</li><li>Never leave a blank.</li><li>CR: predict the answer before reading the options.</li><li>QR: estimate first.</li></ol></div>
+<div class="stat"><span>Tag every error</span><ol class="rl" type="a"><li>Didn’t understand the passage or data</li><li>Misread the question</li><li>Ran out of time or rushed</li><li>Down to two options and picked the wrong one</li><li>Maths or logic slip</li></ol></div>
+</div>
+<p class="sub" style="font-size:13px">Checkpoints are rough estimates because ACER doesn’t publish a raw-to-scaled conversion. The 2027 test window wasn’t posted as of December 2, 2026, so check isat.acer.org and register before the deadline.</p>
+</section>
 <footer style="margin-top:48px;padding-top:18px;border-top:1px solid var(--line)"><h2 style="font-size:22px">Backup</h2><p class="sub" style="margin:0 0 10px">Save your data, or move it to another device.</p><div class="row"><button class="btn ghost" id="exp">Export data</button><button class="btn ghost" id="impfile">Import from file</button><button class="btn ghost" id="imptext">Import from text</button><input type="file" id="impf" accept=".json,application/json" hidden></div><textarea id="bdata" placeholder="Exported data appears here. Paste exported data here to import it." style="margin-top:10px" aria-label="Backup data"></textarea><p class="sub" id="bmsg" role="status" style="margin:8px 0 0"></p></footer>
 </div>
 
@@ -139,8 +203,9 @@ const chip=t=>'<span class="chip" style="--c:'+t.c+'">'+esc(t.name)+'</span>';
 /* tabs */
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
-  ['plan','blunders','analysis'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t);
+  ['plan','blunders','analysis','isat'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t);
   if(b.dataset.t==='analysis')renderAnalysis();
+  if(b.dataset.t==='isat')renderIsat();
 });
 
 /* plan */
@@ -242,6 +307,124 @@ $('#pm').onclick=()=>{per='month';renderAnalysis();};
 $('#prev').onclick=()=>{anchor=per==='week'?addD(anchor,-7):new Date(anchor.getFullYear(),anchor.getMonth()-1,1);renderAnalysis();};
 $('#next').onclick=()=>{anchor=per==='week'?addD(anchor,7):new Date(anchor.getFullYear(),anchor.getMonth()+1,1);renderAnalysis();};
 
+/* isat */
+const IW=[
+ {d:"Dec 2–8",p:"Diagnose",g:"Figure out why you lose marks before adding more hours.",c:null,t:[
+  "Register for the January ISAT window and book ProctorU (check the 2027 dates on isat.acer.org)",
+  "Re-review all 3 mocks (59, 48, 62) and tag every wrong answer a–e",
+  "Split each mock into Critical Reasoning vs Quantitative Reasoning",
+  "Set up the error log: question type, why it was wrong, rule for next time",
+  "Every day: 1 hour of dense reading, plus a one-line summary of the argument"]},
+ {d:"Dec 9–15",p:"Build",g:"Work on your weakest question types, untimed. Accuracy comes before speed.",c:62,t:[
+  "Spend 60% of your time on the weaker section and 40% on the stronger one",
+  "CR: argument structure (claim, evidence, assumption) and strengthen/weaken questions",
+  "QR: reading graphs and tables, ratios and percentages",
+  "15 minutes of mental maths every day",
+  "Update the error log after every session"]},
+ {d:"Dec 16–22",p:"Build",g:"Same weak question types, now timed at 1.8 minutes per question.",c:66,t:[
+  "Time every practice set at 1.8 minutes per question",
+  "CR: tone and author’s purpose, poems and cartoons",
+  "QR: rearranging formulas and estimating",
+  "Re-test the question types you got wrong in Week 2"]},
+ {d:"Dec 23–29",p:"Speed",g:"Build pace with timed half-tests and your first full mock.",c:70,t:[
+  "Timed 50-question blocks every other day",
+  "Full 3-hour mock #1",
+  "Set your pacing rule: guess, flag and move on at 2.5 minutes",
+  "Review each mock for at least as long as it took to sit"]},
+ {d:"Dec 30–Jan 5",p:"Speed",g:"Two full mocks. Lock in your pacing strategy.",c:73,t:[
+  "Full mock #2",
+  "Full mock #3",
+  "Confirm your registration and booking before the deadline (probably early January)",
+  "Write down your final pacing plan"]},
+ {d:"Jan 6–12",p:"Simulate",g:"Real test conditions, at the same time of day as your booking.",c:76,t:[
+  "Full mock #4 (official ACER practice test)",
+  "Full mock #5 (official ACER practice test)",
+  "Practice in a remote-proctoring setup: one sitting, no phone, clear desk",
+  "Re-test every question type in your error log that's still weak"]},
+ {d:"Jan 13–19",p:"Taper",g:"Sharpen your skills instead of cramming, and arrive rested.",c:null,t:[
+  "Last full mock on Jan 13 or 14",
+  "Re-read your whole error log twice",
+  "Only short timed sets from Jan 15",
+  "Jan 18: light review, test your ProctorU setup, sleep early",
+  "Jan 19: test day. Stick to your rules."]}
+];
+const IST=new Date(2026,11,2),ITEST=new Date(2027,0,19);
+function iS(){
+  if(!S.isat||typeof S.isat!=='object')S.isat={};
+  const I=S.isat;I.t=I.t||{};I.s=I.s||{};
+  if(!Array.isArray(I.m)){I.m=[59,48,62].map(v=>({id:uid(),date:'',tot:v,cr:'',qr:''}));save();}
+  return I;
+}
+function iNow(){const n=new Date();n.setHours(0,0,0,0);return {left:Math.round((ITEST-n)/864e5),w:Math.floor((n-IST)/864e5/7)};}
+function iPct(i){const I=iS();let n=0;IW[i].t.forEach((_,j)=>{if(I.t[i+'_'+j])n++;});return n;}
+const num=v=>String(v==null?'':v).replace(/[^0-9]/g,'').slice(0,3);
+let iOpen=null;
+function iSorted(){const I=iS();return I.m.map((x,i)=>({x,i})).sort((a,b)=>{const A=a.x.date||'',B=b.x.date||'';return A<B?-1:A>B?1:a.i-b.i;}).map(o=>o.x);}
+function iVerdict(i){
+  const el=document.getElementById('iv'+i);if(!el)return;
+  const v=parseInt(iS().s[i],10);
+  if(isNaN(v)){el.textContent='';el.className='';return;}
+  if(v>=IW[i].c){el.textContent='On track';el.className='ok';}
+  else{el.textContent=(IW[i].c-v)+' below the checkpoint: go back to your error log';el.className='lo';}
+}
+function iTop(){
+  const I=iS(),{left,w}=iNow();
+  const total=IW.reduce((a,x)=>a+x.t.length,0);let done=0;for(const k in I.t)if(I.t[k])done++;
+  const ms=iSorted().filter(x=>x.tot!==''&&!isNaN(parseInt(x.tot,10)));
+  const best=ms.length?Math.max(...ms.map(x=>+x.tot)):null,last=ms.length?+ms[ms.length-1].tot:null;
+  const inW=w>=0&&w<7;
+  $('#istats').innerHTML=[[left>0?left:(left===0?'Today':'Done'),left>0?(left===1?'day to go':'days to go'):'test day'],[inW?'Week '+(w+1):(w<0?'Soon':'Done'),inW?IW[w].p:'7-week plan'],[done+' / '+total,'plan tasks done'],[best==null?'–':best,'best mock /100'],[last==null?'–':last,'latest mock /100']].map(a=>'<div class="stat"><b>'+a[0]+'</b><span>'+a[1]+'</span></div>').join('');
+  $('#iwk').innerHTML=IW.map((x,i)=>'<button data-iw="'+i+'" class="'+(i===w?'now':'')+'" aria-label="Week '+(i+1)+', '+x.p+', '+iPct(i)+' of '+x.t.length+' done"><div class="f" style="height:'+(iPct(i)/x.t.length*100)+'%"></div><b>'+(i+1)+'</b></button>').join('');
+  $('#iwkl').innerHTML=IW.map((x,i)=>'<span>'+x.p+'<br>'+(x.c?'~'+x.c:(i===6?'Peak':'Base'))+'</span>').join('');
+  $('#iprog').style.width=(done/total*100)+'%';
+  $('#ipl').textContent=done+' of '+total+' plan tasks done';
+  IW.forEach((x,i)=>{const e=document.getElementById('ipc'+i);if(e)e.textContent=iPct(i)+' / '+x.t.length;});
+}
+function iWeeks(){
+  const I=iS(),{w}=iNow();
+  if(!iOpen){iOpen=new Set();if(w>=0&&w<7)iOpen.add(w);else if(w<0)iOpen.add(0);}
+  $('#iweeks').innerHTML=IW.map((x,i)=>'<details class="iw'+(i===w?' now':'')+'" data-iwd="'+i+'" id="iwd'+i+'"'+(iOpen.has(i)?' open':'')+'><summary><span class="n">'+(i+1)+'</span><span class="h">'+x.p+'<small>'+x.d+'</small></span><span class="pc" id="ipc'+i+'"></span></summary>'+
+    '<p class="goal">'+x.g+'</p>'+
+    (x.c?'<div class="ck"><span>Checkpoint ~'+x.c+'/100</span><label class="row" style="gap:8px">My best mock <input type="text" inputmode="numeric" maxlength="3" data-is="'+i+'" value="'+num(I.s[i])+'" aria-label="Week '+(i+1)+' best mock"></label><span id="iv'+i+'"></span></div>':'')+
+    '<ul>'+x.t.map((t,j)=>'<li class="item'+(I.t[i+'_'+j]?' done':'')+'"><input type="checkbox" data-it="'+i+'_'+j+'"'+(I.t[i+'_'+j]?' checked':'')+' aria-label="Done"><div class="body"><div class="txt">'+esc(t)+'</div></div></li>').join('')+'</ul></details>').join('');
+  IW.forEach((_,i)=>iVerdict(i));
+}
+function iMocks(){
+  const ms=iSorted();
+  const shown=ms.filter(x=>x.tot!=='').slice(-14);
+  $('#mchart').innerHTML='<div class="tgt" style="bottom:78%"><span>78</span></div>'+shown.map(x=>'<div class="col" title="'+esc(x.date?fmt(x.date,{month:'short',day:'numeric'}):'Before the plan')+': '+num(x.tot)+'/100"><div class="p" style="height:'+Math.min(100,+x.tot)+'%"><div class="d" style="height:100%"></div></div></div>').join('');
+  $('#mlabels').innerHTML=shown.map(x=>'<span>'+num(x.tot)+'</span>').join('');
+  $('#mrows').innerHTML=ms.length?ms.map(x=>'<tr><td>'+(x.date?esc(fmt(x.date,{month:'short',day:'numeric'})):'Before the plan')+'</td><td class="r">'+num(x.tot)+'</td><td class="r">'+(num(x.cr)||'–')+'</td><td class="r">'+(num(x.qr)||'–')+'</td><td class="r"><button class="x" data-md="'+esc(x.id)+'" aria-label="Delete mock">×</button></td></tr>').join(''):'<tr><td colspan="5" class="empty">No mocks logged yet.</td></tr>';
+}
+function renderIsat(){iWeeks();iTop();iMocks();}
+$('#mdate').value=today;
+$('#isat').addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.it){const I=iS();I.t[t.dataset.it]=t.checked;save();t.closest('li').classList.toggle('done',t.checked);iTop();}
+});
+$('#isat').addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.is!==undefined){t.value=num(t.value);iS().s[t.dataset.is]=t.value;save();iVerdict(+t.dataset.is);}
+});
+$('#isat').addEventListener('toggle',e=>{
+  const d=e.target;if(!d.dataset||d.dataset.iwd===undefined||!iOpen)return;
+  const i=+d.dataset.iwd;d.open?iOpen.add(i):iOpen.delete(i);
+},true);
+$('#isat').addEventListener('click',e=>{
+  const b=e.target.closest('[data-iw]');
+  if(b){const i=+b.dataset.iw,d=document.getElementById('iwd'+i);if(d){d.open=true;iOpen.add(i);d.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}}
+  const m=e.target.closest('[data-md]');
+  if(m){const I=iS();I.m=I.m.filter(x=>x.id!==m.dataset.md);save();iMocks();iTop();}
+});
+$('#madd').onclick=()=>{
+  const tot=parseInt(num($('#mtot').value),10);
+  if(isNaN(tot)||tot>100){$('#mmsg').textContent='Enter a total from 0 to 100.';$('#mtot').focus();return;}
+  const cr=num($('#mcr').value),qr=num($('#mqr').value);
+  iS().m.push({id:uid(),date:$('#mdate').value||today,tot,cr,qr});save();
+  $('#mtot').value='';$('#mcr').value='';$('#mqr').value='';$('#mmsg').textContent='Mock saved.';
+  iMocks();iTop();
+};
+
 /* backup */
 function exportData(){
   const j=JSON.stringify(S);
@@ -256,7 +439,8 @@ function importText(txt){
     const d=JSON.parse(txt);
     ['tasks','tags','blunders'].forEach(k=>{if(!Array.isArray(d[k]))throw 0;});
     ['tasks','tags','blunders'].forEach(k=>{const ids=new Set(S[k].map(x=>x.id));d[k].forEach(x=>{if(x&&x.id&&!ids.has(x.id)){ids.add(x.id);S[k].push(x);}});});
-    save();renderChips();renderList();renderB();renderAnalysis();
+    if(d.isat&&typeof d.isat==='object'){const I=iS();if(d.isat.t&&typeof d.isat.t==='object')Object.assign(I.t,d.isat.t);if(d.isat.s&&typeof d.isat.s==='object')Object.assign(I.s,d.isat.s);if(Array.isArray(d.isat.m)){const ids=new Set(I.m.map(x=>x.id));d.isat.m.forEach(x=>{if(x&&x.id&&!ids.has(x.id)){ids.add(x.id);I.m.push({id:String(x.id),date:/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:'',tot:num(x.tot),cr:num(x.cr),qr:num(x.qr)});}});}}
+    save();renderChips();renderList();renderB();renderAnalysis();renderIsat();
     $('#bmsg').textContent='Imported. New items were added to your existing data.';
   }catch(e){$('#bmsg').textContent='Could not import. Use data exported from AXIOM.';}
 }
@@ -308,7 +492,7 @@ function renderAdage(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderAdage();});
 
-renderAdage();renderChips();renderList();renderB();
+renderAdage();renderChips();renderList();renderB();renderIsat();
 </script>
 </body>
 </html>
