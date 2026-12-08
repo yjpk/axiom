@@ -101,6 +101,7 @@ table.ml{width:100%;border-collapse:collapse;font-size:15px;margin-top:16px}
 .ml .r{text-align:right;font-variant-numeric:tabular-nums}
 ol.rl{margin:8px 0 0;padding-left:20px}
 ol.rl li{margin:0 0 6px}
+.rp{font-size:12px;color:var(--mut);margin-top:5px}
 .gform{display:grid;gap:10px}
 .chip.nd::before{display:none}
 .gform label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
@@ -142,6 +143,7 @@ details.gdone summary{cursor:pointer;font:400 22px "Instrument Serif",Georgia,se
 <div class="block"><div class="sub" style="margin-bottom:6px">Tags for this task</div>
 <div class="chips" id="chips"></div>
 <div class="row" style="margin-top:10px"><input type="text" id="ntg" placeholder="Create a new tag" maxlength="20" style="max-width:220px"><button class="btn ghost" id="addtag">Create tag</button></div></div>
+<div class="block"><div class="sub" style="margin-bottom:6px">Repeat</div><div class="chips" id="rep" role="group" aria-label="Repeat"></div></div>
 <div class="bar"><div id="prog" style="width:0"></div></div>
 <div class="sub" id="pl"></div>
 <ul id="list"></ul>
@@ -233,6 +235,34 @@ let planDate=ds(addD(new Date(),1)),sel=new Set(),per='week',anchor=new Date(),e
 const tagById=id=>S.tags.find(t=>t.id===id);
 const chip=t=>'<span class="chip" style="--c:'+t.c+'">'+esc(t.name)+'</span>';
 
+/* repeating tasks */
+const RF={none:'Never',daily:'Daily',weekly:'Weekly',biweekly:'Every 2 weeks',monthly:'Monthly',yearly:'Yearly'};
+let rSel='none',eRep='none',delAsk=null;
+function rS(){if(!Array.isArray(S.recur))S.recur=[];return S.recur;}
+const dayN=s=>{const a=s.split('-').map(Number);return Date.UTC(a[0],a[1]-1,a[2])/864e5;};
+const prevDay=d=>ds(addD(pd(d),-1));
+function rMatch(r,d){
+  if(d<r.start||(r.end&&d>r.end)||(r.skip||[]).includes(d))return false;
+  const diff=dayN(d)-dayN(r.start);
+  if(r.f==='daily')return true;
+  if(r.f==='weekly')return diff%7===0;
+  if(r.f==='biweekly')return diff%14===0;
+  const sp=r.start.split('-').map(Number),dp=d.split('-').map(Number);
+  const want=Math.min(sp[2],new Date(dp[0],dp[1],0).getDate());
+  if(r.f==='monthly')return dp[2]===want;
+  if(r.f==='yearly')return dp[1]===sp[1]&&dp[2]===want;
+  return false;
+}
+function rEnsure(days){
+  let ch=false;
+  rS().forEach(r=>days.forEach(d=>{if(rMatch(r,d)&&!S.tasks.some(t=>t.recur===r.id&&t.date===d)){S.tasks.push({id:uid(),text:r.text,date:d,done:false,tags:[...r.tags],recur:r.id});ch=true;}}));
+  if(ch)save();
+}
+const rOf=t=>t&&t.recur?rS().find(r=>r.id===t.recur):null;
+const rChips=(cur,attr)=>Object.keys(RF).map(k=>'<button class="chip nd" '+attr+'="'+k+'" aria-pressed="'+(k===cur)+'">'+RF[k]+'</button>').join('');
+function renderRep(){$('#rep').innerHTML=rChips(rSel,'data-rs');$('#rep').querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{rSel=b.dataset.rs;renderRep();});}
+function rNew(text,tags,f,start){const r={id:uid(),text,tags:[...tags],f,start,skip:[],end:null};rS().push(r);return r;}
+
 /* tabs */
 const TABS=['plan','goals','blunders','analysis','isat'];
 const navEl=$('nav'),navBtns=[...navEl.querySelectorAll('button')];
@@ -260,9 +290,10 @@ requestAnimationFrame(moveInd);
 function renderChips(){
   $('#chips').innerHTML=S.tags.length?S.tags.map(t=>'<span style="display:inline-flex;align-items:center"><button class="chip" style="--c:'+t.c+'" aria-pressed="'+sel.has(t.id)+'" data-id="'+t.id+'">'+esc(t.name)+'</button><button class="x" data-del="'+t.id+'" aria-label="Delete tag '+esc(t.name)+'" style="font-size:16px">×</button></span>').join(''):'<span class="sub" style="margin:0">No tags yet. Create one below.</span>';
   $('#chips').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{sel.has(b.dataset.id)?sel.delete(b.dataset.id):sel.add(b.dataset.id);renderChips();});
-  $('#chips').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=b.dataset.del;S.tags=S.tags.filter(t=>t.id!==id);S.tasks.forEach(k=>k.tags=k.tags.filter(x=>x!==id));sel.delete(id);save();renderChips();renderList();});
+  $('#chips').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=b.dataset.del;S.tags=S.tags.filter(t=>t.id!==id);S.tasks.forEach(k=>k.tags=k.tags.filter(x=>x!==id));rS().forEach(r=>r.tags=r.tags.filter(x=>x!==id));sel.delete(id);save();renderChips();renderList();});
 }
 function renderList(){
+  rEnsure([planDate]);
   const isTm=planDate===ds(addD(new Date(),1));
   $('#pt').textContent=planDate===today?'Today':isTm?'Tomorrow':'Plan';
   $('#ps').textContent=fmt(planDate);
@@ -277,16 +308,41 @@ function renderList(){
       return '<li class="item editing"><div class="body"><input type="text" id="et" maxlength="200" value="'+esc(t.text)+'" aria-label="Task text">'+
         '<div class="chips" style="margin-top:10px">'+(S.tags.length?S.tags.map(g=>'<button class="chip" style="--c:'+g.c+'" aria-pressed="'+editTags.has(g.id)+'" data-et="'+g.id+'">'+esc(g.name)+'</button>').join(''):'<span class="sub" style="margin:0">No tags yet.</span>')+'</div>'+
         '<div class="row" style="margin-top:10px"><label class="sub" for="edt" style="margin:0">Day</label><input type="date" id="edt" value="'+t.date+'"></div>'+
+        '<div class="sub" style="margin:12px 0 6px">Repeat</div><div class="chips">'+rChips(eRep,'data-er')+'</div>'+
+        (rOf(t)?'<label class="row sub" style="margin:10px 0 0;gap:8px"><input type="checkbox" id="eap" checked> Apply text and tag changes to future repeats</label>':'')+
         '<div class="row" style="margin-top:12px"><button class="btn" id="esv">Save</button><button class="btn ghost" id="ecn">Cancel</button></div></div></li>';
     }
-    return '<li class="item'+(t.done?' done':'')+'"><input type="checkbox" '+(t.done?'checked':'')+' data-k="'+t.id+'" aria-label="Mark done"><div class="body"><div class="txt" data-e="'+t.id+'" title="Click to edit" style="cursor:text">'+esc(t.text)+'</div>'+(t.tags.length?'<div class="chips">'+t.tags.map(i=>tagById(i)).filter(Boolean).map(chip).join('')+'</div>':'')+'</div><button class="ed" data-e="'+t.id+'" aria-label="Edit task">Edit</button><button class="x" data-r="'+t.id+'" aria-label="Delete task">×</button></li>';
+    return '<li class="item'+(t.done?' done':'')+'"><input type="checkbox" '+(t.done?'checked':'')+' data-k="'+t.id+'" aria-label="Mark done"><div class="body"><div class="txt" data-e="'+t.id+'" title="Click to edit" style="cursor:text">'+esc(t.text)+'</div>'+(t.tags.length?'<div class="chips">'+t.tags.map(i=>tagById(i)).filter(Boolean).map(chip).join('')+'</div>':'')+(rOf(t)?'<div class="rp">↻ '+RF[rOf(t).f]+'</div>':'')+(t.id===delAsk?'<div class="row" style="margin-top:8px;gap:6px"><span class="sub" style="margin:0;font-size:13px">Delete</span><button class="ed" data-rd1="'+t.id+'">This day only</button><button class="ed" data-rdf="'+t.id+'">This and all future</button><button class="ed" data-rdc="1">Cancel</button></div>':'')+'</div><button class="ed" data-e="'+t.id+'" aria-label="Edit task">Edit</button><button class="x" data-r="'+t.id+'" aria-label="Delete task">×</button></li>';
   }).join(''):'<li class="empty">Nothing planned for this day. Add your first task above.</li>';
   $('#list').querySelectorAll('[data-k]').forEach(c=>c.onchange=()=>{const t=S.tasks.find(x=>x.id===c.dataset.k);t.done=c.checked;save();renderList();});
-  $('#list').querySelectorAll('[data-r]').forEach(c=>c.onclick=()=>{S.tasks=S.tasks.filter(x=>x.id!==c.dataset.r);save();renderList();});
-  $('#list').querySelectorAll('[data-e]').forEach(c=>c.onclick=()=>{const t=S.tasks.find(x=>x.id===c.dataset.e);editing=t.id;editTags=new Set(t.tags);renderList();const i=$('#et');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}});
+  $('#list').querySelectorAll('[data-r]').forEach(c=>c.onclick=()=>{const t=S.tasks.find(x=>x.id===c.dataset.r);if(rOf(t)){delAsk=delAsk===t.id?null:t.id;renderList();return;}S.tasks=S.tasks.filter(x=>x.id!==c.dataset.r);save();renderList();});
+  $('#list').querySelectorAll('[data-rd1]').forEach(c=>c.onclick=()=>{const t=S.tasks.find(x=>x.id===c.dataset.rd1),r=rOf(t);if(r)(r.skip=r.skip||[]).push(t.date);S.tasks=S.tasks.filter(x=>x!==t);delAsk=null;save();renderList();});
+  $('#list').querySelectorAll('[data-rdf]').forEach(c=>c.onclick=()=>{const t=S.tasks.find(x=>x.id===c.dataset.rdf),r=rOf(t);if(r){r.end=prevDay(t.date);S.tasks=S.tasks.filter(x=>!(x.recur===r.id&&x.date>=t.date));if(r.end<r.start)S.recur=rS().filter(x=>x!==r);}delAsk=null;save();renderList();});
+  $('#list').querySelectorAll('[data-rdc]').forEach(c=>c.onclick=()=>{delAsk=null;renderList();});
+  $('#list').querySelectorAll('[data-e]').forEach(c=>c.onclick=()=>{const t=S.tasks.find(x=>x.id===c.dataset.e);editing=t.id;editTags=new Set(t.tags);eRep=rOf(t)?rOf(t).f:'none';renderList();const i=$('#et');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}});
   if(editing){
     $('#list').querySelectorAll('[data-et]').forEach(b=>b.onclick=()=>{const id=b.dataset.et;editTags.has(id)?editTags.delete(id):editTags.add(id);b.setAttribute('aria-pressed',editTags.has(id));});
-    const saveEdit=()=>{const v=$('#et').value.trim();if(!v){$('#et').focus();return;}const t=S.tasks.find(x=>x.id===editing);t.text=v;t.tags=S.tags.filter(g=>editTags.has(g.id)).map(g=>g.id);if($('#edt').value)t.date=$('#edt').value;editing=null;save();renderList();};
+    $('#list').querySelectorAll('[data-er]').forEach(b=>b.onclick=()=>{eRep=b.dataset.er;$('#list').querySelectorAll('[data-er]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+    const saveEdit=()=>{
+      const v=$('#et').value.trim();if(!v){$('#et').focus();return;}
+      const t=S.tasks.find(x=>x.id===editing),r=rOf(t),od=t.date,nd=$('#edt').value||od;
+      const tags=S.tags.filter(g=>editTags.has(g.id)).map(g=>g.id);
+      const ap=$('#eap')?$('#eap').checked:false;
+      t.text=v;t.tags=tags;
+      if(r&&eRep===r.f){
+        if(ap){r.text=v;r.tags=[...tags];S.tasks.forEach(x=>{if(x.recur===r.id&&x.date>od&&!x.done){x.text=v;x.tags=[...tags];}});}
+        if(nd!==od){(r.skip=r.skip||[]).push(od);t.date=nd;}
+      }else if(r){
+        r.end=prevDay(od);S.tasks=S.tasks.filter(x=>!(x.recur===r.id&&x.date>od));
+        if(r.end<r.start)S.recur=rS().filter(x=>x!==r);
+        delete t.recur;t.date=nd;
+        if(eRep!=='none')t.recur=rNew(v,tags,eRep,nd).id;
+      }else{
+        t.date=nd;
+        if(eRep!=='none')t.recur=rNew(v,tags,eRep,nd).id;
+      }
+      editing=null;save();renderList();
+    };
     const cancelEdit=()=>{editing=null;renderList();};
     $('#esv').onclick=saveEdit;$('#ecn').onclick=cancelEdit;
     $('#et').onkeydown=e=>{if(e.key==='Enter')saveEdit();if(e.key==='Escape')cancelEdit();};
@@ -294,7 +350,9 @@ function renderList(){
 }
 function addTask(){
   const v=$('#nt').value.trim();if(!v){$('#nt').focus();return;}
-  S.tasks.push({id:uid(),text:v,date:planDate,done:false,tags:[...sel]});
+  const t={id:uid(),text:v,date:planDate,done:false,tags:[...sel]};
+  if(rSel!=='none')t.recur=rNew(v,sel,rSel,planDate).id;
+  S.tasks.push(t);rSel='none';renderRep();
   save();$('#nt').value='';renderList();$('#nt').focus();
 }
 function addTag(){
@@ -336,6 +394,7 @@ function range(){
 function renderAnalysis(){
   $('#pw').setAttribute('aria-pressed',per==='week');$('#pm').setAttribute('aria-pressed',per==='month');
   const {s,e,days}=range();
+  rEnsure(days);
   $('#range').textContent=per==='week'?s.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' to '+e.toLocaleDateString('en-US',{month:'short',day:'numeric'}):s.toLocaleDateString('en-US',{month:'long',year:'numeric'});
   const per_day=days.map(d=>{const ts=S.tasks.filter(t=>t.date===d);return {d,p:ts.length,n:ts.filter(t=>t.done).length};});
   const P=per_day.reduce((a,x)=>a+x.p,0),N=per_day.reduce((a,x)=>a+x.n,0);
@@ -488,6 +547,7 @@ function importText(txt){
     ['tasks','tags','blunders'].forEach(k=>{if(!Array.isArray(d[k]))throw 0;});
     ['tasks','tags','blunders'].forEach(k=>{const ids=new Set(S[k].map(x=>x.id));d[k].forEach(x=>{if(x&&x.id&&!ids.has(x.id)){ids.add(x.id);S[k].push(x);}});});
     if(d.isat&&typeof d.isat==='object'){const I=iS();if(d.isat.t&&typeof d.isat.t==='object')Object.assign(I.t,d.isat.t);if(d.isat.s&&typeof d.isat.s==='object')Object.assign(I.s,d.isat.s);if(Array.isArray(d.isat.m)){const ids=new Set(I.m.map(x=>x.id));d.isat.m.forEach(x=>{if(x&&x.id&&!ids.has(x.id)){ids.add(x.id);I.m.push({id:String(x.id),date:/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:'',tot:num(x.tot),cr:num(x.cr),qr:num(x.qr)});}});}}
+    if(Array.isArray(d.recur)){const R=rS(),ids=new Set(R.map(x=>x.id));d.recur.forEach(x=>{if(x&&x.id&&x.f&&x.start&&!ids.has(x.id)){ids.add(x.id);R.push(x);}});}
     if(Array.isArray(d.goals)){const G=gS(),ids=new Set(G.map(x=>x.id));d.goals.forEach(x=>{if(x&&x.id&&x.text&&!ids.has(x.id)){ids.add(x.id);G.push(x);}});}
     save();renderChips();renderList();renderB();renderAnalysis();renderIsat();renderGoals();
     $('#bmsg').textContent='Imported. New items were added to your existing data.';
@@ -618,7 +678,7 @@ function renderAdage(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderAdage();});
 
-renderAdage();renderChips();renderList();renderB();renderIsat();renderGoals();
+renderAdage();renderChips();renderRep();renderList();renderB();renderIsat();renderGoals();
 </script>
 </body>
 </html>
